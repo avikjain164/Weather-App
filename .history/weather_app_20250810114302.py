@@ -1,0 +1,57 @@
+import requests
+from datetime import datetime
+import tkinter as tk
+from tkinter import scrolledtext, messagebox
+
+API_KEY = "67c5c6037f6f3dbfe963fdf18259023a"
+
+def format_time(timestamp):
+    return datetime.fromtimestamp(timestamp).strftime('%Y-%m-%d %H:%M:%S')
+
+def get_coordinates(city):
+    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric"
+    res = requests.get(url)
+    if res.status_code == 200:
+        data = res.json()
+        lat = data["coord"]["lat"]
+        lon = data["coord"]["lon"]
+        return lat, lon, data
+    else:
+        return None, None, None
+
+def show_weather():
+    cities_input = city_entry.get().strip()
+    if not cities_input:
+        messagebox.showerror("Error", "Please enter at least one city.")
+        return
+
+    cities = [c.strip() for c in cities_input.split(',') if c.strip()]
+    output_box.delete(1.0, tk.END)  # Clear previous results
+
+    for city in cities:
+        output_box.insert(tk.END, f"\n{'='*50}\n")
+        output_box.insert(tk.END, f"Weather Report for: {city}\n")
+        output_box.insert(tk.END, f"{'='*50}\n")
+
+        lat, lon, current_data = get_coordinates(city)
+        if not lat or not lon:
+            output_box.insert(tk.END, "City not found or error occurred.\n")
+            continue
+
+        temperature = current_data["main"]["temp"]
+        feels_like = current_data["main"]["feels_like"]
+        humidity = current_data["main"]["humidity"]
+        pressure = current_data["main"]["pressure"]
+        wind_speed = current_data["wind"]["speed"]
+        description = current_data["weather"][0]["description"].capitalize()
+        sunrise = format_time(current_data["sys"]["sunrise"])
+        sunset = format_time(current_data["sys"]["sunset"])
+
+        output_box.insert(tk.END, f"Temperature: {temperature}°C (Feels like {feels_like}°C)\n")
+        output_box.insert(tk.END, f"Condition: {description}\n")
+        output_box.insert(tk.END, f"Humidity: {humidity}%\n")
+        output_box.insert(tk.END, f"Pressure: {pressure} hPa\n")
+        output_box.insert(tk.END, f"Wind Speed: {wind_speed} m/s\n")
+        output_box.insert(tk.END, f"Sunrise: {sunrise}\n")
+        output_box.insert(tk.END, f"Sunset: {sunset}\n")
+
